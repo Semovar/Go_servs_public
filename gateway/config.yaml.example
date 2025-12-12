@@ -1,0 +1,38 @@
+server:
+  address: ":8080"
+  read_timeout: 30
+  write_timeout: 30
+  idle_timeout: 120
+  max_header_bytes: 1048576
+
+auth:
+  jwt_public_key_path: "./config/jwt-public.pem"
+  jwt_issuer: "budget-saas"
+  jwt_audience: "budget-saas-api"
+
+core:
+  base_url: "http://core:8081"
+  timeout: 30
+
+parser:
+  base_url: "http://parser:8082"
+  timeout: 60
+
+redis:
+  addr: "localhost:6379"
+  password: ""
+  db: 0
+
+logging:
+  level: "info"
+  format: "json"
+
+metrics:
+  enabled: true
+  path: "/metrics"
+
+rate_limit:
+  enabled: true
+  requests: 100
+  window: 60
+

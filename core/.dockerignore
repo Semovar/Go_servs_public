@@ -1,0 +1,56 @@
+# Ignore everything except go.mod and go.sum for initial copy
+# This file ensures we copy dependencies efficiently
+
+# But actually, we want to copy everything after go.mod download
+# So we'll use a minimal .dockerignore
+
+# Build artifacts
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Test files
+*_test.go
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Git
+.git/
+.gitignore
+
+# Documentation
+*.md
+!README.md
+
+# Config examples
+*.example
+config.yaml.example
+
+# Docker files
+Dockerfile*
+docker-compose*.yml
+.dockerignore
+
+# Scripts
+scripts/
+*.sh
+*.ps1
+
+# Logs
+*.log
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+

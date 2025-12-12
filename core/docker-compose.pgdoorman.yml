@@ -1,0 +1,53 @@
+version: '3.8'
+
+services:
+  # PostgreSQL - основная БД
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: budget_saas
+      POSTGRES_USER: budget_app
+      POSTGRES_PASSWORD: "5326"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"  # Для миграций и бэкапов
+    networks:
+      - budgetnet
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U budget_app -d budget_saas"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # pgDoorman - прокси для PostgreSQL
+  pgdoorman:
+    # Используем Zalando Doorman как пример (или можно использовать Ozon pgDoorman если доступен)
+    image: ghcr.io/zalando/doorman:latest
+    environment:
+      # pgDoorman подключается к PostgreSQL с административными креденшалами
+      DOORMAN_DATABASE_URL: postgres://budget_app:5326@postgres:5432/budget_saas?sslmode=disable
+      DOORMAN_PORT: 6432
+      # Настройки connection pool
+      DOORMAN_MAX_CONNECTIONS: 100
+      DOORMAN_DEFAULT_POOL_SIZE: 25
+    ports:
+      - "6432:6432"  # Порт для приложений
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - budgetnet
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h localhost -p 6432"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres_data:
+
+networks:
+  budgetnet:
+    driver: bridge
+

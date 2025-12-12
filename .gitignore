@@ -1,0 +1,94 @@
+# Binaries
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+core-service
+gateway-service
+parser-service
+
+# Test binary, built with `go test -c`
+*.test
+
+# Output of the go coverage tool
+*.out
+
+# Dependency directories
+vendor/
+
+# Go workspace file
+go.work
+
+# Environment variables
+.env
+.env.local
+*.env
+
+# Config files with secrets
+config.yaml
+config.yml
+go/*/config.yaml
+go/*/config.yml
+
+# JWT keys and certificates
+*.pem
+*.key
+*.crt
+*.cert
+*.p12
+*.pfx
+*.cer
+jwt-*.pem
+go/*/config/jwt-*.pem
+
+# Database credentials
+*.db
+*.sqlite
+*.sqlite3
+pg_doorman.toml
+*.dbpass
+go/*/config/pg_doorman.toml
+
+# API keys and tokens
+*.api_key
+*.secret
+*.token
+secrets/
+.secrets/
+
+# SSH keys
+id_rsa
+id_rsa.pub
+id_ed25519
+id_ed25519.pub
+*.ppk
+
+# Backup files with sensitive data
+*.backup
+*.bak
+*.dump
+*.sql.backup
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Build artifacts
+*.a
+
+# Temporary files
+tmp/
+temp/
+

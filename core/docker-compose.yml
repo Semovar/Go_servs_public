@@ -1,0 +1,128 @@
+version: '3.8'
+
+services:
+  core:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: budget-core
+    ports:
+      - "8081:8081"
+    environment:
+      - CORE_SERVER_ADDRESS=:8081
+      - CORE_DB_HOST=pgdoorman
+      - CORE_DB_PORT=6432
+      - CORE_DB_NAME=budget_saas
+      - CORE_DB_USER=doorman_user
+      - CORE_DB_PASSWORD=doorman_pass
+      - CORE_DB_USE_DOORMAN=true
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_DB=budget_saas
+      - POSTGRES_USER=budget_app
+      - POSTGRES_PASSWORD=5326
+      - KAFKA_BROKERS=kafka:9092
+      - KAFKA_TOPIC_PREFIX=budget-saas
+      - CORE_LOGGING_LEVEL=info
+      - CORE_METRICS_ENABLED=true
+      - CORE_METRICS_PATH=/metrics
+    depends_on:
+      pgdoorman:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    networks:
+      - budgetnet
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8081/healthz || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  postgres:
+    image: postgres:15-alpine
+    container_name: budget-core-postgres
+    environment:
+      POSTGRES_DB: budget_saas
+      POSTGRES_USER: budget_app
+      POSTGRES_PASSWORD: "5326"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./scripts/setup-postgres-users.sql:/docker-entrypoint-initdb.d/setup-postgres-users.sql:ro
+    ports:
+      - "5432:5432"
+    networks:
+      - budgetnet
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U budget_app -d budget_saas"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  pgdoorman:
+    image: ghcr.io/ozontech/pg_doorman:latest
+    container_name: budget-core-pgdoorman
+    volumes:
+      - ./config/pg_doorman.toml:/etc/pg_doorman/pg_doorman.toml:ro
+    ports:
+      - "6432:6432"
+      - "9127:9127"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - budgetnet
+    healthcheck:
+      test: ["CMD-SHELL", "timeout 1 bash -c '</dev/tcp/localhost/6432' || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+
+  kafka:
+    image: confluentinc/cp-kafka:7.4.4
+    container_name: budget-core-kafka
+    environment:
+      # KRaft режим (без Zookeeper)
+      KAFKA_ENABLE_KRAFT: "yes"
+      KAFKA_PROCESS_ROLES: "broker,controller"
+      KAFKA_NODE_ID: 1
+      KAFKA_CONTROLLER_QUORUM_VOTERS: "1@kafka:9093"
+      KAFKA_LISTENERS: "PLAINTEXT://:9092,CONTROLLER://:9093"
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: "CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT"
+      KAFKA_ADVERTISED_LISTENERS: "PLAINTEXT://kafka:9092"
+      KAFKA_INTER_BROKER_LISTENER_NAME: "PLAINTEXT"
+      KAFKA_CONTROLLER_LISTENER_NAMES: "CONTROLLER"
+      # Настройки для разработки
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+      KAFKA_NUM_PARTITIONS: 3
+      KAFKA_LOG_RETENTION_HOURS: 168
+      KAFKA_LOG_RETENTION_BYTES: 1073741824
+      KAFKA_MESSAGE_MAX_BYTES: 10485760
+      KAFKA_LOG_SEGMENT_BYTES: 1073741824
+      CLUSTER_ID: "MkU3OEVBNTcwNTJENDM2Qk"
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+    networks:
+      - budgetnet
+    healthcheck:
+      test: ["CMD-SHELL", "kafka-broker-api-versions --bootstrap-server localhost:9092 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+volumes:
+  postgres_data:
+  kafka_data:
+
+networks:
+  budgetnet:
+    external: true
+

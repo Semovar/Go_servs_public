@@ -1,0 +1,59 @@
+version: '3.8'
+
+services:
+  gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: budget-gateway
+    ports:
+      - "8080:8080"
+    environment:
+      - GATEWAY_SERVER_ADDRESS=:8080
+      - GATEWAY_CORE_BASE_URL=http://core:8081
+      - GATEWAY_PARSER_BASE_URL=http://parser:8082
+      - GATEWAY_REDIS_ADDR=redis:6379
+      - GATEWAY_REDIS_PASSWORD=
+      - GATEWAY_REDIS_DB=0
+      - GATEWAY_RATE_LIMIT_ENABLED=true
+      - GATEWAY_RATE_LIMIT_REQUESTS=100
+      - GATEWAY_RATE_LIMIT_WINDOW=60
+      - GATEWAY_JWT_PUBLIC_KEY_PATH=/app/config/jwt-public.pem
+      - GATEWAY_LOGGING_LEVEL=info
+      - GATEWAY_METRICS_ENABLED=true
+      - GATEWAY_METRICS_PATH=/metrics
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - budgetnet
+    volumes:
+      - ./config:/app/config:ro
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/healthz || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  redis:
+    image: redis:7-alpine
+    container_name: budget-gateway-redis
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    networks:
+      - budgetnet
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  redis_data:
+
+networks:
+  budgetnet:
+    external: true
+

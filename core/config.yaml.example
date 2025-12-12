@@ -1,0 +1,41 @@
+server:
+  address: ":8081"
+  read_timeout: 30
+  write_timeout: 30
+
+# Database configuration (pgDoorman для приложений)
+# По умолчанию приложения подключаются через pgDoorman
+database:
+  host: localhost
+  port: 6432  # pgDoorman порт
+  user: doorman_user  # Пользователь для pgDoorman (отличается от PostgreSQL)
+  password: doorman_pass  # Пароль для pgDoorman (отличается от PostgreSQL)
+  dbname: budget_saas
+  sslmode: disable
+  use_doorman: true  # Использовать pgDoorman (true) или прямое подключение (false)
+
+# PostgreSQL configuration (прямое подключение для миграций и бэкапов)
+# Эти креденшалы используются только для миграций, бэкапов и административных задач
+postgres:
+  host: localhost
+  port: 5432
+  user: budget_app
+  password: "5326"
+  dbname: budget_saas
+  sslmode: disable
+
+kafka:
+  brokers:
+    - localhost:9092
+  topic_prefix: budget-saas
+  batch_size: 100
+  batch_timeout: 5
+
+logging:
+  level: info
+  format: json
+
+metrics:
+  enabled: true
+  path: /metrics
+
